@@ -14,14 +14,14 @@ This project brings it back with love and respect: a faithful remake for modern 
 
 ## Download
 
-Latest release: **[1.0.8](https://github.com/vpapanik/xenon-2-remake/releases/latest)**
+Latest release: **[1.0.9](https://github.com/vpapanik/xenon-2-remake/releases/latest)**
 
 | Platform | File |
 |---|---|
-| Windows 10 or later (x86_64) | [Xenon2Remake-1.0.8-windows-x86_64.zip](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.8/Xenon2Remake-1.0.8-windows-x86_64.zip) : unzip and run `Xenon2Remake.exe`. Godot 4 no longer runs on Windows 7 or 8, where the online version may still play in the browser |
-| Linux (x86_64) | [Xenon2Remake-1.0.8-linux-x86_64.tar.gz](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.8/Xenon2Remake-1.0.8-linux-x86_64.tar.gz) : extract and run `./Xenon2Remake.x86_64` |
-| macOS (Apple Silicon and Intel) | [Xenon2Remake-1.0.8-macos-universal.zip](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.8/Xenon2Remake-1.0.8-macos-universal.zip) : unzip, then the first time right-click `Xenon 2 remake.app` and choose Open, as the app is not signed by Apple (or run `xattr -cr "Xenon 2 remake.app"`) |
-| Web | [Xenon2Remake-1.0.8-web.zip](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.8/Xenon2Remake-1.0.8-web.zip) : unzip and serve the folder with any web server, then open it in the browser |
+| Windows 10 or later (x86_64) | [Xenon2Remake-1.0.9-windows-x86_64.zip](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.9/Xenon2Remake-1.0.9-windows-x86_64.zip) : unzip and run `Xenon2Remake.exe`. Godot 4 no longer runs on Windows 7 or 8, where the online version may still play in the browser |
+| Linux (x86_64) | [Xenon2Remake-1.0.9-linux-x86_64.tar.gz](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.9/Xenon2Remake-1.0.9-linux-x86_64.tar.gz) : extract and run `./Xenon2Remake.x86_64` |
+| macOS (Apple Silicon and Intel) | [Xenon2Remake-1.0.9-macos-universal.zip](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.9/Xenon2Remake-1.0.9-macos-universal.zip) : unzip, then the first time right-click `Xenon 2 remake.app` and choose Open, as the app is not signed by Apple (or run `xattr -cr "Xenon 2 remake.app"`) |
+| Web | [Xenon2Remake-1.0.9-web.zip](https://github.com/vpapanik/xenon-2-remake/releases/download/v1.0.9/Xenon2Remake-1.0.9-web.zip) : unzip and serve the folder with any web server, then open it in the browser |
 
 ## The game
 
@@ -65,6 +65,7 @@ ENHANCED also smooths a few small rough edges of the original:
 - the logo zooms in smoothly on the title screen
 - the tails of the level 1 capsules stay on their bodies, instead of floating a frame behind them
 - after a weapon is sold in the shop, the side weapons left move next to the ship at once, instead of hanging in the air until the next life or level
+- the game saves itself at every checkpoint, after every shop and at the start of every level, and **LOAD GAME** on the title menu goes on from there with your ship as it was. The saved game is one file, `Xenon2Remake.sav`, next to the program on Windows and Linux (so the game stays portable) and in the user's folder on macOS and in the browser. It stays after GAME OVER, so you can try again from the same place
 - **F4** shows the picture as on a 4:3 PC (VGA) screen of the time, every pixel 20% taller, or with square pixels (the default, close to a PAL Amiga)
 - smooth motion: the game still moves everything about 18 times a second, but the picture is drawn at every frame of your screen, with the scroll, the ship, the enemies, the shots and the stars between their last two positions. The game itself plays exactly the same. **F5** turns it off and on.
 

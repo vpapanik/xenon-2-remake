@@ -701,6 +701,7 @@ func _spawn_middle() -> void:
 	main.checkpoint_scroll = 0x9b0
 	main.checkpoint_x = 0xa0
 	main._save_weapons()
+	main.autosave()
 	middle = []
 
 	for entry in MIDDLE_PARTS:

@@ -719,6 +719,19 @@ static var custom_keys := {}
 
 static var four_three := false
 
+# ENHANCED (remake only) : the game saves itself at every checkpoint, after every shop and
+# at the start of every level, and LOAD GAME on the title menu goes on from there : the
+# level, the checkpoint and the players as they would restart after a lost life. One file,
+# next to the program on Windows and Linux (the game stays portable), else in the user's
+# folder (macOS, the browser, a folder that cannot be written). It stays after GAME OVER.
+# Not saved in test runs (any option but --enhanced, --original, --four-three), unless
+# --save. --load starts from the saved game (tests).
+
+const SAVE_NAME := "Xenon2Remake.sav"
+const SAVE_VERSION := 1
+var save_allowed := true
+var load_test := false
+
 var last_key := 0
 
 # Amiga graphics (tools/x2amiga.py) : the same tiles and sprites as the PC, plus the level's
@@ -930,6 +943,8 @@ func _ready() -> void:
 			HD_TEXTURE.on = false
 		elif arg == "--four-three":
 			four_three = true
+		elif arg == "--load":
+			load_test = true
 		elif arg.begins_with("--shot="):
 			shot_path = arg.trim_prefix("--shot=")
 		elif arg.begins_with("--ticks="):
@@ -1055,6 +1070,16 @@ func _ready() -> void:
 
 	if shot_path != "" and not music_asked:
 		music_on = false
+
+	for arg in OS.get_cmdline_user_args():
+		if not arg in ["--enhanced", "--original", "--four-three"]:
+			save_allowed = false
+
+	if OS.get_cmdline_user_args().has("--save"):
+		save_allowed = true
+
+	if load_test and carried.is_empty() and not saved_game().is_empty():
+		carried = {"seed": seed, "music": music_on, "amiga_sound": use_amiga, "amiga_graphics": use_amiga_gfx, "next": saved_game()}
 
 	# only at launch : a reloaded scene (next level, after GAME OVER) keeps the choice
 
@@ -1241,6 +1266,9 @@ void fragment() {
 
 		if player_count == 2:
 			_make_second_player(next["other"])
+
+		if next.has("waiting"):
+			waiting = next["waiting"].duplicate()
 
 	_fill_history()
 	ship_box = _box("X2SPR", ship_frame, ship_x, ship_y)
@@ -1500,6 +1528,7 @@ func _level_loaded() -> void:
 	# as after a lost life, GET READY PLAYER n included, the ship at the level's start. With
 	# two players the other one starts it.
 
+	autosave()
 	_switch_turn()
 
 
@@ -2201,6 +2230,7 @@ func _shop_weapons() -> void:
 
 	_ensure_front()
 	_save_weapons(true)
+	autosave()
 
 
 func _shop_closed() -> void:
@@ -2405,6 +2435,21 @@ func _player_level_init(next: Dictionary, first: bool) -> void:
 		checkpoint_scroll = START_SCROLL
 		checkpoint_x = START_X
 		mid_shop_done = false
+
+	# a loaded game (load_game) : the checkpoint it was saved at, the level as after a
+	# restart there (_restart_player follows), the waves and wall objects above it passed
+
+	if next.has("checkpoint"):
+		var c: Dictionary = next["checkpoint"]
+		checkpoint_scroll = c["scroll"]
+		checkpoint_x = c["x"]
+		checkpoint_credits = c["credits"]
+		mid_shop_done = c["mid_shop_done"]
+		scroll = checkpoint_scroll
+		drawn_scroll = checkpoint_scroll
+		scroll_max = checkpoint_scroll
+		wave_check = checkpoint_scroll + 1
+		wall_check = checkpoint_scroll + 1 + 0xbf
 
 	scroll_min = SCROLL_MINS.get(level_number, 0)
 
@@ -3440,6 +3485,19 @@ func _notification(what: int) -> void:
 		_quit()
 
 
+func _reload() -> void:
+
+	# the scene loaded again (next level, after GAME OVER, a loaded game) : the sound players
+	# stop first. A generator still playing while its node was freed crashed the exported
+	# game a moment later (ENHANCED with the Amiga music, at the start of level 2).
+
+	for node in [amiga_sound, amiga_music, sound]:
+		if node != null and node.player != null:
+			node.player.stop()
+
+	get_tree().reload_current_scene()
+
+
 func _quit() -> void:
 
 	# remake : the sound players stop first. With a generator still playing, Windows held
@@ -3630,7 +3688,7 @@ func _game_finished() -> void:
 		"amiga_sound": use_amiga,
 		"amiga_graphics": use_amiga_gfx,
 	}
-	get_tree().reload_current_scene()
+	_reload()
 
 
 func _next_level() -> void:
@@ -3668,7 +3726,7 @@ func _next_level() -> void:
 		return
 
 	_carry_level(level_number % 5 + 1, game_loop + (1 if level_number == 5 else 0))
-	get_tree().reload_current_scene()
+	_reload()
 
 
 func _carry_level(next: int, loop: int) -> void:
@@ -3680,26 +3738,100 @@ func _carry_level(next: int, loop: int) -> void:
 		"music": music_on,
 		"amiga_sound": use_amiga,
 		"amiga_graphics": use_amiga_gfx,
-		"next": {
-			"level": next,
-			"score": score,
-			"shown_score": shown_score,
-			"score_digits": score_digits.duplicate(),
-			"lives": lives,
-			"energy": energy,
-			"speed_level": speed_level,
-			"weapons": saved_weapons.duplicate(true),
-			"continues": title.credits,
-			"loop": loop,
-			"nashwan": nashwan,
-			"dive": dive,
-			"shades": shades,
-			"shield": shield,
-			"players": {"count": player_count, "current": current, "present": present},
-			"other": _carry_other(),
-			"stars": stars.duplicate(true),
-		},
+		"next": _level_state(next, loop),
 	}
+
+
+func _level_state(next: int, loop: int) -> Dictionary:
+	return {
+		"level": next,
+		"score": score,
+		"shown_score": shown_score,
+		"score_digits": score_digits.duplicate(),
+		"lives": lives,
+		"energy": energy,
+		"speed_level": speed_level,
+		"weapons": saved_weapons.duplicate(true),
+		"continues": title.credits,
+		"loop": loop,
+		"nashwan": nashwan,
+		"dive": dive,
+		"shades": shades,
+		"shield": shield,
+		"players": {"count": player_count, "current": current, "present": present.duplicate()},
+		"other": _carry_other(),
+		"stars": stars.duplicate(true),
+	}
+
+
+func _save_paths() -> Array:
+
+	# next to the program where that is a folder of the player's (an exported game on
+	# Windows or Linux), then the user's folder
+
+	var paths: Array = []
+
+	if not OS.has_feature("editor") and (OS.has_feature("windows") or OS.has_feature("linux")):
+		paths.append(OS.get_executable_path().get_base_dir().path_join(SAVE_NAME))
+
+	paths.append("user://" + SAVE_NAME)
+	return paths
+
+
+func autosave() -> void:
+
+	# ENHANCED : this level, its checkpoint and the players, as they would restart now
+
+	if not HD_TEXTURE.on or not save_allowed or (shot_path != "" and not OS.get_cmdline_user_args().has("--save")):
+		return
+
+	var state := _level_state(level_number, game_loop)
+	state["version"] = SAVE_VERSION
+	state["seed"] = seed
+	state["waiting"] = waiting.duplicate()
+	state["checkpoint"] = {"scroll": checkpoint_scroll, "x": checkpoint_x, "credits": checkpoint_credits, "mid_shop_done": mid_shop_done}
+
+	if player_count == 2:
+		state["other"]["checkpoint"] = {"scroll": stored["checkpoint_scroll"], "x": stored["checkpoint_x"], "credits": stored["checkpoint_credits"], "mid_shop_done": stored["mid_shop_done"]}
+
+	var config := ConfigFile.new()
+	config.set_value("game", "state", state)
+
+	for path in _save_paths():
+		if config.save(path) == OK:
+			return
+
+
+func saved_game() -> Dictionary:
+
+	# the saved game, empty when there is none (or one of another version)
+
+	for path in _save_paths():
+		var config := ConfigFile.new()
+
+		if config.load(path) != OK:
+			continue
+
+		var state: Variant = config.get_value("game", "state", {})
+
+		if state is Dictionary and state.get("version", 0) == SAVE_VERSION and int(state.get("level", 0)) >= 1 and int(state.get("level", 0)) <= 5:
+			return state
+
+	return {}
+
+
+func load_game() -> void:
+
+	# LOAD GAME on the title menu : the scene again with the saved game, as to a next level
+	# (LOADING LEVEL n, GET READY), the settings of the menu kept
+
+	var state := saved_game()
+
+	if state.is_empty():
+		return
+
+	carried = {"seed": state.get("seed", seed), "music": music_on, "amiga_sound": use_amiga, "amiga_graphics": use_amiga_gfx, "next": state}
+	_reload.call_deferred()
 
 
 
@@ -5469,6 +5601,7 @@ func _spawn_wall(wall: Dictionary) -> void:
 
 		checkpoint_credits = credits
 		_save_weapons()
+		autosave()
 		return
 
 	if level2 != null:

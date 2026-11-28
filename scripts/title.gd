@@ -41,6 +41,10 @@ const GET_READY := " GET READY PLAYER 1 "
 const CONTINUE := "   CONTINUE GAME    "
 const GAME_OVER := "     GAME OVER      "
 
+# remake (ENHANCED) : the saved game, above 1 PLAYER GAME while there is one (main.gd autosave)
+
+const LOAD_GAME := ["     LOAD GAME      ", "   > LOAD GAME <    "]
+
 # remake : the sound and graphics lines, in the same style
 
 const SOUND_PC := ["     SOUND  PC      ", "   > SOUND  PC <    "]
@@ -257,6 +261,13 @@ func _run() -> void:
 
 	await _menu()
 
+	# ENHANCED : the saved game goes on (main.load_game loads the scene again)
+
+	if item == -1:
+		running = false
+		main.load_game()
+		return
+
 	# code 0x5c09 : 1 or 2 players by the item chosen
 
 	main.start_players(item + 1)
@@ -399,9 +410,22 @@ func _menu() -> void:
 	item = 0
 	var held := 0
 
+	# ENHANCED : LOAD GAME (item -1) above the first line while a game is saved, chosen first
+
+	var saved: bool = not main.saved_game().is_empty()
+
+	if saved and main.HD_TEXTURE.on:
+		item = -1
+
 	while true:
+		var first := -1 if saved and main.HD_TEXTURE.on else 0
+		item = maxi(item, first)
 		_clear()
 		_text(0xc, SELECT, large, LARGE_ROWS)
+
+		if first == -1:
+			_text(0x24, LOAD_GAME[1 if item == -1 else 0], large, LARGE_ROWS)
+
 		_text(0x3c, ONE_PLAYER[1 if item == 0 else 0], large, LARGE_ROWS)
 		_text(0x54, TWO_PLAYER[1 if item == 1 else 0], large, LARGE_ROWS)
 		var music: Array = MUSIC_ON if main.music_on else MUSIC_OFF
@@ -447,7 +471,7 @@ func _menu() -> void:
 			main._menu_sound(8, 0xc)
 			item -= 1
 
-			if item < 0:
+			if item < first:
 				item = 4
 
 			continue
@@ -457,7 +481,7 @@ func _menu() -> void:
 			item += 1
 
 			if item > 4:
-				item = 0
+				item = first
 
 			continue
 

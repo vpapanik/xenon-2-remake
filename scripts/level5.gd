@@ -1071,6 +1071,7 @@ func _spawn_boss() -> void:
 	main.checkpoint_scroll = 0x1a0
 	main.checkpoint_x = 0xa0
 	main._save_weapons()
+	main.autosave()
 
 	for i in 6 * 20:
 		_put(i, 0)
